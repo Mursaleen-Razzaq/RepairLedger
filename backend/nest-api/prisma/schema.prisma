@@ -1,0 +1,371 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum ShopRole {
+  OWNER
+  ADMIN
+  MANAGER
+  TECHNICIAN
+  RECEPTIONIST
+}
+
+enum DeviceType {
+  MOBILE
+  TABLET
+  LAPTOP
+  DESKTOP
+  SMARTWATCH
+  OTHER
+}
+
+enum RepairStatus {
+  RECEIVED
+  DIAGNOSING
+  WAITING_FOR_APPROVAL
+  APPROVED
+  WAITING_FOR_PARTS
+  IN_PROGRESS
+  REPAIRED
+  READY_FOR_PICKUP
+  COMPLETED
+  CANCELLED
+}
+
+enum EstimateStatus {
+  DRAFT
+  SENT
+  APPROVED
+  REJECTED
+  EXPIRED
+}
+
+enum EstimateItemType {
+  PART
+  LABOR
+  OTHER
+}
+
+enum EstimateActorType {
+  SHOP_MEMBER
+  CUSTOMER_LINK
+  SYSTEM
+}
+
+enum EstimateEventAction {
+  CREATED
+  UPDATED
+  SENT
+  APPROVED
+  REJECTED
+  EXPIRED
+}
+
+enum PaymentMethod {
+  CASH
+  CARD
+  BANK_TRANSFER
+  MOBILE_WALLET
+  OTHER
+}
+
+model User {
+  id           String   @id @default(cuid())
+  name         String
+  email        String   @unique
+  passwordHash String
+  phone        String?
+  isActive     Boolean  @default(true)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  memberships   ShopMember[]
+  diagnoses     Diagnosis[]    @relation("DiagnosisTechnician")
+  repairUpdates RepairUpdate[] @relation("UpdateAuthor")
+}
+
+model Shop {
+  id        String   @id @default(cuid())
+  name      String
+  slug      String   @unique
+  email     String?
+  phone     String?
+  address   String?
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  members       ShopMember[]
+  customers     Customer[]
+  devices       Device[]
+  repairTickets RepairTicket[]
+  diagnoses     Diagnosis[]
+  estimates     Estimate[]
+  invoices      Invoice[]
+  payments      Payment[]
+  repairUpdates RepairUpdate[]
+}
+
+model ShopMember {
+  id        String   @id @default(cuid())
+  shopId    String
+  userId    String
+  role      ShopRole @default(TECHNICIAN)
+  createdAt DateTime @default(now())
+
+  shop           Shop                    @relation(fields: [shopId], references: [id], onDelete: Cascade)
+  user           User                    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  estimateEvents EstimateApprovalEvent[]
+
+  @@unique([shopId, userId])
+  @@index([userId])
+}
+
+model Customer {
+  id        String   @id @default(cuid())
+  shopId    String
+  name      String
+  email     String?
+  phone     String
+  address   String?
+  notes     String?
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  shop          Shop           @relation(fields: [shopId], references: [id], onDelete: Cascade)
+  devices       Device[]
+  repairTickets RepairTicket[]
+
+  @@unique([id, shopId])
+  @@index([shopId])
+  @@index([phone])
+}
+
+model Device {
+  id           String     @id @default(cuid())
+  shopId       String
+  customerId   String
+  type         DeviceType
+  brand        String?
+  model        String?
+  serialNumber String?
+  color        String?
+  description  String?
+  isActive     Boolean    @default(true)
+  createdAt    DateTime   @default(now())
+  updatedAt    DateTime   @updatedAt
+
+  shop          Shop           @relation(fields: [shopId], references: [id], onDelete: Cascade)
+  customer      Customer       @relation(fields: [customerId, shopId], references: [id, shopId], onDelete: Restrict)
+  repairTickets RepairTicket[]
+
+  @@unique([id, shopId])
+  @@index([shopId])
+  @@index([customerId])
+  @@index([serialNumber])
+}
+
+model RepairTicket {
+  id                 String       @id @default(cuid())
+  shopId             String
+  customerId         String
+  deviceId           String
+  ticketNumber       String
+  publicTrackingId   String       @unique @default(cuid())
+  trackingTokenHash  String?      @unique
+  title              String
+  problemDescription String
+  status             RepairStatus @default(RECEIVED)
+  receivedAt         DateTime     @default(now())
+  estimatedCost      Decimal?     @db.Decimal(12, 2)
+  finalCost          Decimal?     @db.Decimal(12, 2)
+  expectedAt         DateTime?
+  completedAt        DateTime?
+  createdAt          DateTime     @default(now())
+  updatedAt          DateTime     @updatedAt
+
+  shop      Shop           @relation(fields: [shopId], references: [id], onDelete: Cascade)
+  customer  Customer       @relation(fields: [customerId, shopId], references: [id, shopId], onDelete: Restrict)
+  device    Device         @relation(fields: [deviceId, shopId], references: [id, shopId], onDelete: Restrict)
+  diagnosis Diagnosis?
+  estimates Estimate[]
+  invoices  Invoice[]
+  updates   RepairUpdate[]
+
+  @@unique([shopId, ticketNumber])
+  @@index([shopId, status])
+  @@index([customerId])
+  @@index([deviceId])
+  @@index([createdAt])
+}
+
+model Diagnosis {
+  id             String    @id @default(cuid())
+  shopId         String
+  repairTicketId String    @unique
+  technicianId   String?
+  findings       String
+  recommendedFix String?
+  internalNotes  String?
+  archivedAt     DateTime?
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+
+  shop         Shop         @relation(fields: [shopId], references: [id], onDelete: Cascade)
+  repairTicket RepairTicket @relation(fields: [repairTicketId], references: [id], onDelete: Cascade)
+  technician   User?        @relation("DiagnosisTechnician", fields: [technicianId], references: [id], onDelete: SetNull)
+
+  @@index([shopId])
+  @@index([technicianId])
+}
+
+model Estimate {
+  id                String         @id @default(cuid())
+  shopId            String
+  repairTicketId    String
+  revision          Int            @default(1)
+  status            EstimateStatus @default(DRAFT)
+  currencyCode      String         @default("PKR") @db.VarChar(3)
+  subtotal          Decimal        @default(0) @db.Decimal(12, 2)
+  tax               Decimal        @default(0) @db.Decimal(12, 2)
+  discount          Decimal        @default(0) @db.Decimal(12, 2)
+  total             Decimal        @default(0) @db.Decimal(12, 2)
+  notes             String?
+  sentAt            DateTime?
+  approvedAt        DateTime?
+  rejectedAt        DateTime?
+  approvalTokenHash String?        @unique
+  tokenExpiresAt    DateTime?
+  tokenUsedAt       DateTime?
+  createdAt         DateTime       @default(now())
+  updatedAt         DateTime       @updatedAt
+
+  shop           Shop                    @relation(fields: [shopId], references: [id], onDelete: Restrict)
+  repairTicket   RepairTicket            @relation(fields: [repairTicketId], references: [id], onDelete: Restrict)
+  items          EstimateItem[]
+  approvalEvents EstimateApprovalEvent[]
+  invoice        Invoice?
+
+  @@unique([repairTicketId, revision])
+  @@unique([id, shopId, repairTicketId])
+  @@index([shopId, status])
+  @@index([tokenExpiresAt])
+}
+
+model EstimateItem {
+  id          String           @id @default(cuid())
+  estimateId  String
+  type        EstimateItemType @default(OTHER)
+  description String
+  quantity    Decimal          @default(1) @db.Decimal(12, 3)
+  unitPrice   Decimal          @db.Decimal(12, 2)
+  total       Decimal          @db.Decimal(12, 2)
+  createdAt   DateTime         @default(now())
+
+  estimate Estimate @relation(fields: [estimateId], references: [id], onDelete: Cascade)
+
+  @@index([estimateId])
+}
+
+model EstimateApprovalEvent {
+  id              String              @id @default(cuid())
+  estimateId      String
+  action          EstimateEventAction
+  actorType       EstimateActorType
+  shopMemberId    String?
+  rejectionReason String?
+  createdAt       DateTime            @default(now())
+
+  estimate   Estimate    @relation(fields: [estimateId], references: [id], onDelete: Cascade)
+  shopMember ShopMember? @relation(fields: [shopMemberId], references: [id], onDelete: SetNull)
+
+  @@index([estimateId, createdAt])
+  @@index([shopMemberId])
+}
+
+model Invoice {
+  id               String   @id @default(cuid())
+  invoiceNumber    String   @unique @db.VarChar(40)
+  shopId           String
+  repairTicketId   String
+  estimateId       String   @unique
+  estimateRevision Int
+  currencyCode     String   @default("PKR") @db.VarChar(3)
+  subtotal         Decimal  @db.Decimal(12, 2)
+  discount         Decimal  @db.Decimal(12, 2)
+  tax              Decimal  @db.Decimal(12, 2)
+  total            Decimal  @db.Decimal(12, 2)
+  createdAt        DateTime @default(now())
+
+  shop         Shop          @relation(fields: [shopId], references: [id], onDelete: Restrict)
+  repairTicket RepairTicket  @relation(fields: [repairTicketId], references: [id], onDelete: Restrict)
+  estimate     Estimate      @relation(fields: [estimateId, shopId, repairTicketId], references: [id, shopId, repairTicketId], onDelete: Restrict)
+  items        InvoiceItem[]
+  payments     Payment[]
+
+  @@unique([estimateId, shopId, repairTicketId])
+  @@unique([id, shopId])
+  @@index([shopId, createdAt])
+  @@index([repairTicketId])
+}
+
+model InvoiceItem {
+  id          String           @id @default(cuid())
+  invoiceId   String
+  type        EstimateItemType
+  description String
+  quantity    Decimal          @db.Decimal(12, 3)
+  unitPrice   Decimal          @db.Decimal(12, 2)
+  total       Decimal          @db.Decimal(12, 2)
+
+  invoice Invoice @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
+
+  @@index([invoiceId])
+}
+
+model Payment {
+  id               String        @id @default(cuid())
+  invoiceId        String
+  shopId           String
+  amount           Decimal       @db.Decimal(12, 2)
+  method           PaymentMethod
+  reference        String?       @db.VarChar(100)
+  notes            String?       @db.VarChar(500)
+  receivedAt       DateTime      @default(now())
+  createdAt        DateTime      @default(now())
+  recordedByUserId String
+  recordedByName   String        @db.VarChar(255)
+  voidedAt         DateTime?
+  voidReason       String?       @db.VarChar(500)
+  voidedByUserId   String?
+  voidedByName     String?       @db.VarChar(255)
+
+  invoice Invoice @relation(fields: [invoiceId, shopId], references: [id, shopId], onDelete: Restrict)
+  shop    Shop    @relation(fields: [shopId], references: [id], onDelete: Restrict)
+
+  @@index([invoiceId, createdAt, id])
+  @@index([shopId, createdAt, id])
+}
+
+model RepairUpdate {
+  id             String   @id @default(cuid())
+  shopId         String
+  repairTicketId String
+  authorId       String?
+  message        String
+  isPublic       Boolean  @default(false)
+  createdAt      DateTime @default(now())
+
+  shop         Shop         @relation(fields: [shopId], references: [id], onDelete: Cascade)
+  repairTicket RepairTicket @relation(fields: [repairTicketId], references: [id], onDelete: Cascade)
+  author       User?        @relation("UpdateAuthor", fields: [authorId], references: [id], onDelete: SetNull)
+
+  @@index([shopId])
+  @@index([repairTicketId, createdAt])
+}

@@ -1,0 +1,114 @@
+
+/* Create Shop page */
+
+.shop-page > .eyebrow {
+  display: inline-block;
+  margin-bottom: 4px;
+  color: #7653d6;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 1.5px;
+}
+
+.shop-page > .shop-form {
+  width: min(100%, 620px);
+  margin: 30px 0 22px;
+  padding: 30px;
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 10px;
+  background: #fff;
+  border: 1px solid #e2e8f0;
+  border-radius: 16px;
+  box-shadow: 0 10px 32px rgba(15, 23, 42, 0.055);
+}
+
+.shop-page > .shop-form label {
+  margin-top: 8px;
+  color: #263650;
+  font-size: 13px;
+  font-weight: 750;
+}
+
+.shop-page > .shop-form label span {
+  color: #94a3b8;
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.shop-page > .shop-form input,
+.shop-page > .shop-form textarea {
+  width: 100%;
+  min-height: 44px;
+  padding: 11px 13px;
+  color: #1e293b;
+  background: #fbfcff;
+  border: 1px solid #dce3ef;
+  border-radius: 8px;
+  font: inherit;
+  font-size: 13px;
+  transition: border-color 160ms ease, box-shadow 160ms ease;
+}
+
+.shop-page > .shop-form textarea {
+  min-height: 100px;
+  resize: vertical;
+}
+
+.shop-page > .shop-form input:focus,
+.shop-page > .shop-form textarea:focus {
+  outline: none;
+  border-color: #8b6add;
+  box-shadow: 0 0 0 3px rgba(139, 106, 221, 0.13);
+  background: #fff;
+}
+
+.shop-page > .shop-form small {
+  margin-top: -3px;
+  color: #8793a6;
+  font-size: 11px;
+  line-height: 1.6;
+}
+
+.shop-page > .shop-form .auth-error {
+  margin: 10px 0;
+}
+
+.shop-page > .shop-form .auth-submit {
+  width: 100%;
+  min-height: 46px;
+  margin-top: 12px;
+  border-radius: 8px;
+  font-size: 14px;
+  font-weight: 750;
+  cursor: pointer;
+}
+
+.shop-page > .shop-form .auth-submit:disabled {
+  opacity: 0.65;
+  cursor: wait;
+}
+
+.shop-page > a:not(.button) {
+  color: #6941c6;
+  font-size: 13px;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.shop-page > a:not(.button):hover {
+  text-decoration: underline;
+}
+
+.shop-page > a:not(.button):focus-visible {
+  outline: 3px solid #a78bfa;
+  outline-offset: 4px;
+  border-radius: 3px;
+}
+
+@media (max-width: 600px) {
+  .shop-page > .shop-form {
+    padding: 20px;
+    margin-top: 24px;
+  }
+}

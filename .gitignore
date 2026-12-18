@@ -1,0 +1,84 @@
+# Dependencies
+node_modules/
+
+# Build output and test reports
+dist/
+dist-ssr/
+build/
+coverage/
+*.tsbuildinfo
+
+# Framework and bundler output/cache
+.vite/
+.cache/
+.parcel-cache/
+.turbo/
+.next/
+.nuxt/
+.output/
+storybook-static/
+
+# Generated Prisma client (schemas and migrations remain trackable)
+backend/nest-api/src/generated/prisma/
+**/generated/prisma/
+**/.prisma/
+
+# Environment variables and local secret files
+.env
+.env.*
+!.env.example
+.envrc
+
+# Private keys and certificate bundles
+*.pem
+*.key
+*.p12
+*.pfx
+*.jks
+*.keystore
+
+# Logs and diagnostic output
+logs/
+*.log
+npm-debug.log*
+yarn-debug.log*
+pnpm-debug.log*
+lerna-debug.log*
+
+# Temporary files
+tmp/
+temp/
+*.tmp
+*.temp
+*.swp
+*.swo
+*~
+
+# TypeScript, Jest, and tool caches
+.eslintcache
+.stylelintcache
+.rpt2_cache/
+.ts-node/
+.nyc_output/
+
+# Operating system files
+.DS_Store
+._*
+Thumbs.db
+Desktop.ini
+
+# IDE files (keep shared VS Code recommendations/settings)
+.idea/
+.vscode/*
+!.vscode/extensions.json
+!.vscode/settings.json
+!.vscode/launch.json
+!.vscode/tasks.json
+*.suo
+*.user
+*.userosscache
+*.sln.docstates
+*.sw?
+
+# Local AI agent resources
+.agents/
