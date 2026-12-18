@@ -7,6 +7,10 @@
     {
       "source": "/tracking/:path*",
       "destination": "https://repairledger-production.up.railway.app/tracking/:path*"
+    },
+    {
+      "source": "/(.*)",
+      "destination": "/index.html"
     }
   ]
 }
