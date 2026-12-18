@@ -1,0 +1,12 @@
+﻿{
+  "rewrites": [
+    {
+      "source": "/api/:path*",
+      "destination": "https://nestjs-deployment-production-4864.up.railway.app/:path*"
+    },
+    {
+      "source": "/tracking/:path*",
+      "destination": "https://repairledger-production.up.railway.app/tracking/:path*"
+    }
+  ]
+}
